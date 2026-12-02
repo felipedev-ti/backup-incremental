@@ -23,12 +23,12 @@ class TestHashFile(unittest.TestCase):
         self.assertEqual(hash_file(f), SHA256_ABC)
 
     def test_empty_file(self):
-        f = self.root / "vazio.txt"
+        f = self.root / "empty.txt"
         f.write_bytes(b"")
         self.assertEqual(hash_file(f), SHA256_EMPTY)
 
     def test_chunk_size_does_not_change_result(self):
-        f = self.root / "grande.bin"
+        f = self.root / "large.bin"
         f.write_bytes(b"x" * 10_000)
         self.assertEqual(hash_file(f, chunk_size=7), hash_file(f))
 
@@ -61,13 +61,13 @@ class TestScan(unittest.TestCase):
         try:
             os.symlink(self.root / "real.txt", self.root / "link.txt")
         except (OSError, NotImplementedError):
-            self.skipTest("symlinks não suportados neste sistema")
+            self.skipTest("symlinks not supported on this system")
 
         self.assertEqual([f.path for f in scan(self.root)], ["real.txt"])
 
     def test_missing_folder_raises(self):
         with self.assertRaises(NotADirectoryError):
-            scan(self.root / "nao-existe")
+            scan(self.root / "does-not-exist")
 
 
 if __name__ == "__main__":
