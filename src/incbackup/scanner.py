@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -28,26 +29,31 @@ def hash_file(path: str | Path, chunk_size: int = CHUNK_SIZE) -> str:
     return digest.hexdigest()
 
 
-def scan(root: str | Path) -> list[FileInfo]:
+def scan(root: str | Path, known: Iterable[FileInfo] | None = None) -> list[FileInfo]:
     """Recursively scan a folder and return its files in alphabetical order.
 
     Symbolic links and anything that is not a regular file are ignored.
+    When `known` is given, the hash of a file whose path, size and modification
+    time match a known entry is reused instead of being computed again.
     """
     root = Path(root)
     if not root.is_dir():
         raise NotADirectoryError(f"Folder not found: {root}")
+
+    cache = {f.path: f for f in known or ()}
 
     result: list[FileInfo] = []
     for path in sorted(root.rglob("*")):
         if path.is_symlink() or not path.is_file():
             continue
         stat = path.stat()
+        rel = path.relative_to(root).as_posix()
+        old = cache.get(rel)
+        if old is not None and old.size == stat.st_size and old.mtime == stat.st_mtime:
+            digest = old.sha256
+        else:
+            digest = hash_file(path)
         result.append(
-            FileInfo(
-                path=path.relative_to(root).as_posix(),
-                size=stat.st_size,
-                mtime=stat.st_mtime,
-                sha256=hash_file(path),
-            )
+            FileInfo(path=rel, size=stat.st_size, mtime=stat.st_mtime, sha256=digest)
         )
     return result
