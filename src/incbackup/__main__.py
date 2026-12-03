@@ -1,7 +1,4 @@
-from . import __version__
-
-def main() -> None:
-    print(f"incbackup {__version__}")
+from .cli import main
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
