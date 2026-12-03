@@ -27,13 +27,14 @@ def build_manifest(
     root: str | Path,
     created_at: str | None = None,
     known: Manifest | None = None,
+    exclude: tuple[str, ...] = (),
 ) -> Manifest:
     """Scan a folder and build a manifest describing its current state.
 
     Hashes from `known` are reused for files that did not change.
     """
     root = Path(root)
-    files = tuple(scan(root, known=known.files if known else None))
+    files = tuple(scan(root, known=known.files if known else None, exclude=exclude))
     if created_at is None:
         created_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     return Manifest(created_at=created_at, source=str(root.resolve()), files=files)

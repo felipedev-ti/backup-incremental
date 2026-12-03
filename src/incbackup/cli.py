@@ -38,6 +38,13 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="recompute every hash instead of reusing the previous snapshot's",
     )
+    backup.add_argument(
+        "--exclude",
+        action="append",
+        default=[],
+        metavar="PATTERN",
+        help='skip files or folders matching PATTERN, e.g. "*.tmp" (repeatable)',
+    )
 
     listing = commands.add_parser("list", help="list the snapshots of a backup")
     listing.add_argument("dest", help="backup destination")
@@ -58,7 +65,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _cmd_backup(args: argparse.Namespace) -> int:
-    report = run_backup(args.source, args.dest, execute=args.execute, rehash=args.rehash)
+    report = run_backup(
+        args.source,
+        args.dest,
+        execute=args.execute,
+        rehash=args.rehash,
+        exclude=tuple(args.exclude),
+    )
     diff = report.diff
     if report.snapshot is None:
         print("Nothing changed since the last snapshot. No new snapshot created.")
