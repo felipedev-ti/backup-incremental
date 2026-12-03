@@ -98,6 +98,7 @@ def run_backup(
     execute: bool = False,
     now: datetime | None = None,
     rehash: bool = False,
+    exclude: tuple[str, ...] = (),
 ) -> BackupReport:
     """Back up a folder into the destination, copying only new content.
 
@@ -121,6 +122,7 @@ def run_backup(
         source,
         created_at=now.isoformat(timespec="seconds"),
         known=None if rehash else previous,
+        exclude=exclude,
     )
     diff = diff_manifests(previous, current)
 
