@@ -23,10 +23,17 @@ class Manifest:
     format_version: int = FORMAT_VERSION
 
 
-def build_manifest(root: str | Path, created_at: str | None = None) -> Manifest:
-    """Scan a folder and build a manifest describing its current state."""
+def build_manifest(
+    root: str | Path,
+    created_at: str | None = None,
+    known: Manifest | None = None,
+) -> Manifest:
+    """Scan a folder and build a manifest describing its current state.
+
+    Hashes from `known` are reused for files that did not change.
+    """
     root = Path(root)
-    files = tuple(scan(root))
+    files = tuple(scan(root, known=known.files if known else None))
     if created_at is None:
         created_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     return Manifest(created_at=created_at, source=str(root.resolve()), files=files)

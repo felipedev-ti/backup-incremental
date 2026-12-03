@@ -97,6 +97,7 @@ def run_backup(
     dest: str | Path,
     execute: bool = False,
     now: datetime | None = None,
+    rehash: bool = False,
 ) -> BackupReport:
     """Back up a folder into the destination, copying only new content.
 
@@ -113,10 +114,14 @@ def run_backup(
         raise BackupError("Destination must not be inside the source folder")
 
     now = now or datetime.now(timezone.utc)
-    current = build_manifest(source, created_at=now.isoformat(timespec="seconds"))
 
     latest = latest_snapshot_path(dest)
     previous = load_manifest(latest) if latest else None
+    current = build_manifest(
+        source,
+        created_at=now.isoformat(timespec="seconds"),
+        known=None if rehash else previous,
+    )
     diff = diff_manifests(previous, current)
 
     # Each distinct content is copied once, and only if the store lacks it.
