@@ -7,6 +7,7 @@ import sys
 
 from . import __version__
 from .backup import BackupError, run_backup
+from .compare import compare_snapshots
 from .restore import restore_snapshot
 from .verify import list_snapshots, verify_snapshot
 
@@ -52,6 +53,11 @@ def build_parser() -> argparse.ArgumentParser:
     verify = commands.add_parser("verify", help="check the integrity of a snapshot")
     verify.add_argument("dest", help="backup destination")
     verify.add_argument("--snapshot", help="snapshot name (default: newest)")
+
+    diff = commands.add_parser("diff", help="show what changed between two snapshots")
+    diff.add_argument("dest", help="backup destination")
+    diff.add_argument("first", help="older snapshot name")
+    diff.add_argument("second", help="newer snapshot name")
 
     restore = commands.add_parser(
         "restore", help="restore a snapshot (dry run unless --execute)"
@@ -129,10 +135,29 @@ def _cmd_restore(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_diff(args: argparse.Namespace) -> int:
+    diff = compare_snapshots(args.dest, args.first, args.second)
+    if not diff.has_changes:
+        print("No differences between the snapshots.")
+        return 0
+    for path in diff.added:
+        print(f"+ {path}")
+    for path in diff.modified:
+        print(f"~ {path}")
+    for path in diff.deleted:
+        print(f"- {path}")
+    print(
+        f"Added: {len(diff.added)}  Modified: {len(diff.modified)}  "
+        f"Deleted: {len(diff.deleted)}"
+    )
+    return 0
+
+
 COMMANDS = {
     "backup": _cmd_backup,
     "list": _cmd_list,
     "verify": _cmd_verify,
+    "diff": _cmd_diff,
     "restore": _cmd_restore,
 }
 
